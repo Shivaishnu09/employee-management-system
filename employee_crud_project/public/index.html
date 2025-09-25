@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Student CRUD</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    input, button { margin: 4px 0; }
+    table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+    th, td { border: 1px solid #ddd; padding: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Student Manager</h1>
+
+  <form id="studentForm">
+    <input id="name" placeholder="Name" required/>
+    <input id="rollNumber" placeholder="Roll Number" required/>
+    <input id="class" placeholder="Class" required/>
+    <input id="email" placeholder="Email" required/>
+    <button type="submit">Add</button>
+  </form>
+
+  <table id="studentTable">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Roll Number</th>
+        <th>Class</th>
+        <th>Email</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const api = '/students';
+
+    async function fetchStudents() {
+      const res = await fetch(api);
+      const data = await res.json();
+      const tbody = document.querySelector('#studentTable tbody');
+      tbody.innerHTML = '';
+      data.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${s.name}</td>
+          <td>${s.rollNumber}</td>
+          <td>${s.class}</td>
+          <td>${s.email}</td>
+          <td>
+            <button data-id="${s._id}" class="del">Delete</button>
+            <button data-id="${s._id}" class="edit">Edit</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('studentForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const body = {
+        name: document.getElementById('name').value,
+        rollNumber: document.getElementById('rollNumber').value,
+        class: document.getElementById('class').value,
+        email: document.getElementById('email').value
+      };
+      await fetch(api, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)});
+      ev.target.reset();
+      fetchStudents();
+    });
+
+    document.querySelector('#studentTable tbody').addEventListener('click', async (ev) => {
+      if (ev.target.classList.contains('del')) {
+        const id = ev.target.dataset.id;
+        await fetch(api + '/' + id, { method: 'DELETE' });
+        fetchStudents();
+      } else if (ev.target.classList.contains('edit')) {
+        const id = ev.target.dataset.id;
+        const res = await fetch(api + '/' + id);
+        const s = await res.json();
+        document.getElementById('name').value = s.name;
+        document.getElementById('rollNumber').value = s.rollNumber;
+        document.getElementById('class').value = s.class;
+        document.getElementById('email').value = s.email;
+
+        // on submit, perform PUT instead of POST
+        document.getElementById('studentForm').onsubmit = async (ev2) => {
+          ev2.preventDefault();
+          const body = {
+            name: document.getElementById('name').value,
+            rollNumber: document.getElementById('rollNumber').value,
+            class: document.getElementById('class').value,
+            email: document.getElementById('email').value
+          };
+          await fetch(api + '/' + id, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)});
+          document.getElementById('studentForm').reset();
+          document.getElementById('studentForm').onsubmit = null;
+          fetchStudents();
+        };
+      }
+    });
+
+    // initial load
+    fetchStudents();
+  </script>
+</body>
+</html>
